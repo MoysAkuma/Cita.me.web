@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import {
   Alert,
   Box,
@@ -10,7 +10,14 @@ import {
   MenuItem,
   Paper,
   Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
   TextField,
+  Tooltip,
   Typography
 } from '@mui/material';
 import { useCatProveedores } from '../hooks/Catalogues/useCatProveedores';
@@ -22,6 +29,7 @@ import { useAuth } from '../contexts/AuthContext';
 type CatalogueOption = {
   id: number;
   name: string;
+  estadoId?: number | undefined;
 };
 
 type OnboardingService = {
@@ -29,7 +37,6 @@ type OnboardingService = {
   descripcion: string;
   duracion: string;
   precio: string;
-  rating: string;
   es_destacado: boolean;
   orden: number;
 };
@@ -48,28 +55,40 @@ type OnboardingForm = {
   nombre_legal: string;
   representante_legal: string;
   rfc: string;
-  hora_apertura: string;
-  hora_cierre: string;
-  dias_descanso: number[];
+  horarios: Horario[];
   servicios: OnboardingService[];
 };
 
+type Horario = {
+  dia: number;
+  activo: boolean;
+  hora_apertura: string;
+  hora_cierre: string;
+  disponibilidad: string;
+};
+
 const weekDays = [
-  { id: 1, label: 'lunes' },
-  { id: 2, label: 'martes' },
-  { id: 3, label: 'miércoles' },
-  { id: 4, label: 'jueves' },
-  { id: 5, label: 'viernes' },
-  { id: 6, label: 'sábado' },
-  { id: 7, label: 'domingo' }
+  { dia: 1, label: 'Lunes' },
+  { dia: 2, label: 'Martes' },
+  { dia: 3, label: 'Miércoles' },
+  { dia: 4, label: 'Jueves' },
+  { dia: 5, label: 'Viernes' },
+  { dia: 6, label: 'Sábado' },
+  { dia: 0, label: 'Domingo' }
 ];
+
+const disponibilidadOptions = ['Alta', 'Baja', 'Normal'];
+
+const toMinutes = (time: string): number => {
+  const [hours, minutes] = time.split(':').map(Number);
+  return (hours ?? 0) * 60 + (minutes ?? 0);
+};
 
 const emptyService: OnboardingService = {
   nombre: '',
   descripcion: '',
   duracion: '',
   precio: '',
-  rating: '0.0',
   es_destacado: false,
   orden: 1
 };
@@ -101,13 +120,16 @@ export default function ProviderOnboarding(): React.JSX.Element {
     representante_legal: '',
     rfc: '',
     codigo_postal: '',
-    hora_apertura: '09:00',
-    hora_cierre: '18:00',
     servicios: [{ ...emptyService }],
-    dias_descanso: []
+    horarios: weekDays.map((day) => ({
+      dia: day.dia,
+      activo: true,
+      hora_apertura: '09:00',
+      hora_cierre: '18:00',
+      disponibilidad: 'Normal'
+    }))
   });
   const [acceptTerms, setAcceptTerms] = React.useState(false);
-  const [acceptPrivacy, setAcceptPrivacy] = React.useState(false);
   const [confirmCompliance, setConfirmCompliance] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState('');
   const [providerCategories, setProviderCategories] = React.useState<CatalogueOption[]>([]);
@@ -137,7 +159,7 @@ export default function ProviderOnboarding(): React.JSX.Element {
   const toCatalogueOptions = React.useCallback(
     (response: any): CatalogueOption[] =>
       toCatalogueItems(response)
-        .map((item: any) => {
+        .map((item: any): CatalogueOption | null => {
           const rawValue = item?.id ?? item?.value;
           const value = Number(rawValue);
           const label =
@@ -153,7 +175,8 @@ export default function ProviderOnboarding(): React.JSX.Element {
 
           return {
             id: value,
-            name: String(label)
+            name: String(label),
+            estadoId: item?.estadoid != null ? Number(item.estadoid) : undefined
           };
         })
         .filter((item: CatalogueOption | null): item is CatalogueOption => item !== null),
@@ -185,6 +208,10 @@ export default function ProviderOnboarding(): React.JSX.Element {
     void loadCatalogues();
   }, [loadCatalogues]);
 
+  React.useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
   const updateForm =
     (field: keyof OnboardingForm) =>
     (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -209,7 +236,8 @@ export default function ProviderOnboarding(): React.JSX.Element {
 
       setForm((current) => ({
         ...current,
-        [field]: selectedOption
+        [field]: selectedOption,
+        ...(field === 'estado' ? { ciudad: emptyCatalogueOption } : {})
       }));
     };
 
@@ -242,14 +270,26 @@ export default function ProviderOnboarding(): React.JSX.Element {
     }));
   };
 
-  const toggleDayOff = (day: number) => () => {
+  const toggleDayActive = (dia: number) => (event: React.ChangeEvent<HTMLInputElement>) => {
     setForm((current) => ({
       ...current,
-      dias_descanso: current.dias_descanso.includes(day)
-        ? current.dias_descanso.filter((currentDay) => currentDay !== day)
-        : [...current.dias_descanso, day]
+      horarios: current.horarios.map((horario) =>
+        horario.dia === dia ? { ...horario, activo: event.target.checked } : horario
+      )
     }));
   };
+
+  const updateHorario =
+    (dia: number, field: 'hora_apertura' | 'hora_cierre' | 'disponibilidad') =>
+    (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      const { value } = event.target;
+      setForm((current) => ({
+        ...current,
+        horarios: current.horarios.map((horario) =>
+          horario.dia === dia ? { ...horario, [field]: value } : horario
+        )
+      }));
+    };
 
   const addService = () => {
     setForm((current) => ({
@@ -276,6 +316,12 @@ export default function ProviderOnboarding(): React.JSX.Element {
     }));
   };
 
+  const activeHorarios = form.horarios.filter((horario) => horario.activo);
+
+  const hasValidHorarios =
+    activeHorarios.length > 0 &&
+    activeHorarios.every((horario) => horario.hora_apertura !== '' && horario.hora_cierre !== '');
+
   const isBaseInfoComplete =
     form.nombre_comercial.trim() !== '' &&
     form.categoria.id !== 0 &&
@@ -285,14 +331,12 @@ export default function ProviderOnboarding(): React.JSX.Element {
     form.codigo_postal.trim() !== '' &&
     form.telefono.trim() !== '' &&
     form.email.trim() !== '' &&
-    form.hora_apertura.trim() !== '' &&
-    form.hora_cierre.trim() !== '';
+    hasValidHorarios;
 
   const isLegalInfoComplete =
     form.nombre_legal.trim() !== '' &&
     form.rfc.trim() !== '' &&
     acceptTerms &&
-    acceptPrivacy &&
     confirmCompliance;
 
   const hasValidServices =
@@ -319,11 +363,13 @@ export default function ProviderOnboarding(): React.JSX.Element {
       return;
     }
 
-    const openingMinutes = Number(form.hora_apertura.split(':')[0]) * 60 + Number(form.hora_apertura.split(':')[1]);
-    const closingMinutes = Number(form.hora_cierre.split(':')[0]) * 60 + Number(form.hora_cierre.split(':')[1]);
+    const invalidHorario = activeHorarios.find(
+      (horario) => toMinutes(horario.hora_cierre) <= toMinutes(horario.hora_apertura)
+    );
 
-    if (closingMinutes <= openingMinutes) {
-      setErrorMessage('La hora de cierre debe ser mayor a la hora de apertura.');
+    if (invalidHorario) {
+      const dayLabel = weekDays.find((day) => day.dia === invalidHorario.dia)?.label ?? '';
+      setErrorMessage(`La hora de cierre debe ser mayor a la hora de apertura (${dayLabel}).`);
       return;
     }
 
@@ -345,9 +391,12 @@ export default function ProviderOnboarding(): React.JSX.Element {
       telefono: form.telefono.trim(),
       whatsapp: form.whatsapp.trim(),
       email: form.email.trim(),
-      dias_descanso: form.dias_descanso,
-      hora_apertura: form.hora_apertura,
-      hora_cierre: form.hora_cierre,
+      horarios: activeHorarios.map((horario) => ({
+        dia_semana: horario.dia,
+        hora_apertura: horario.hora_apertura,
+        hora_cierre: horario.hora_cierre,
+        disponibilidad: horario.disponibilidad
+      })),
       servicios: mappedServices,
       datos_legales: {
         razon_social: form.nombre_legal.trim(),
@@ -363,10 +412,10 @@ export default function ProviderOnboarding(): React.JSX.Element {
         <Stack spacing={3} component="form" onSubmit={handleSubmit}>
           <Box>
             <Typography variant="h4" gutterBottom>
-              Onboarding
+              Registrarme como proveedor
             </Typography>
             <Typography variant="body1" color="text.secondary">
-              Unete a Citame y administra tus citas de manera fácil y eficiente.
+              Unete a Citame como proveedor y administra tus citas, sucursales y servicios de manera fácil y eficiente.
             </Typography>
           </Box>
 
@@ -390,16 +439,6 @@ export default function ProviderOnboarding(): React.JSX.Element {
           <TextField label="Descripción del negocio" value={form.descripcion} onChange={updateForm('descripcion')} multiline minRows={3} fullWidth />
 
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-            <TextField select label="Ciudad" value={form.ciudad.id} onChange={updateNumericForm('ciudad')} fullWidth required>
-              <MenuItem value={0} disabled>
-                Selecciona una ciudad
-              </MenuItem>
-              {cities.map((city) => (
-                <MenuItem key={city.id} value={city.id}>
-                  {city.name}
-                </MenuItem>
-              ))}
-            </TextField>
             <TextField select label="Estado" value={form.estado.id} onChange={updateNumericForm('estado')} fullWidth required>
               <MenuItem value={0} disabled>
                 Selecciona un estado
@@ -409,6 +448,26 @@ export default function ProviderOnboarding(): React.JSX.Element {
                   {state.name}
                 </MenuItem>
               ))}
+            </TextField>
+            <TextField
+              select
+              label="Ciudad"
+              value={form.ciudad.id}
+              onChange={updateNumericForm('ciudad')}
+              fullWidth
+              required
+              disabled={form.estado.id === 0}
+            >
+              <MenuItem value={0} disabled>
+                {form.estado.id === 0 ? 'Selecciona un estado primero' : 'Selecciona una ciudad'}
+              </MenuItem>
+              {cities
+                .filter((city) => city.estadoId === form.estado.id)
+                .map((city) => (
+                  <MenuItem key={city.id} value={city.id}>
+                    {city.name}
+                  </MenuItem>
+                ))}
             </TextField>
           </Stack>
 
@@ -422,41 +481,71 @@ export default function ProviderOnboarding(): React.JSX.Element {
 
           <TextField label="Código postal" value={form.codigo_postal} onChange={updateForm('codigo_postal')} fullWidth required />
 
-          <Typography variant="h6">Horario de atención</Typography>
-          <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-            <TextField
-              label="Hora apertura"
-              type="time"
-              value={form.hora_apertura}
-              onChange={updateForm('hora_apertura')}
-              InputLabelProps={{ shrink: true }}
-              fullWidth
-              required
-            />
-            <TextField
-              label="Hora cierre"
-              type="time"
-              value={form.hora_cierre}
-              onChange={updateForm('hora_cierre')}
-              InputLabelProps={{ shrink: true }}
-              fullWidth
-              required
-            />
-          </Stack>
-
           <Box>
-            <Typography variant="subtitle1" gutterBottom>
-              Días de descanso
+            <Typography variant="h6" gutterBottom>
+              Horario de atención
             </Typography>
-            <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
-              {weekDays.map((day) => (
-                <FormControlLabel
-                  key={day.id}
-                  control={<Checkbox checked={form.dias_descanso.includes(day.id)} onChange={toggleDayOff(day.id)} />}
-                  label={day.label}
-                />
-              ))}
-            </Stack>
+            <TableContainer component={Paper} variant="outlined">
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Día</TableCell>
+                    <TableCell align="center">Abierto</TableCell>
+                    <TableCell>Apertura</TableCell>
+                    <TableCell>Cierre</TableCell>
+                    <TableCell>Disponibilidad</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {form.horarios.map((horario) => (
+                    <TableRow key={horario.dia}>
+                      <TableCell>{weekDays.find((day) => day.dia === horario.dia)?.label}</TableCell>
+                      <TableCell align="center">
+                        <Checkbox checked={horario.activo} onChange={toggleDayActive(horario.dia)} />
+                      </TableCell>
+                      <TableCell>
+                        <TextField
+                          type="time"
+                          size="small"
+                          value={horario.hora_apertura}
+                          onChange={updateHorario(horario.dia, 'hora_apertura')}
+                          disabled={!horario.activo}
+                          required={horario.activo}
+                          slotProps={{ inputLabel: { shrink: true } }}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <TextField
+                          type="time"
+                          size="small"
+                          value={horario.hora_cierre}
+                          onChange={updateHorario(horario.dia, 'hora_cierre')}
+                          disabled={!horario.activo}
+                          required={horario.activo}
+                          slotProps={{ inputLabel: { shrink: true } }}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <TextField
+                          select
+                          size="small"
+                          value={horario.disponibilidad}
+                          onChange={updateHorario(horario.dia, 'disponibilidad')}
+                          disabled={!horario.activo}
+                          sx={{ minWidth: 120 }}
+                        >
+                          {disponibilidadOptions.map((option) => (
+                            <MenuItem key={option} value={option}>
+                              {option}
+                            </MenuItem>
+                          ))}
+                        </TextField>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
           </Box>
 
           <Typography variant="h6">Servicios y precios</Typography>
@@ -493,13 +582,6 @@ export default function ProviderOnboarding(): React.JSX.Element {
                       fullWidth
                       required
                     />
-                    <TextField
-                      label="Rating"
-                      value={service.rating}
-                      onChange={updateService(index, 'rating')}
-                      placeholder="4.5"
-                      fullWidth
-                    />
                   </Stack>
 
                   <TextField
@@ -511,10 +593,12 @@ export default function ProviderOnboarding(): React.JSX.Element {
                     fullWidth
                   />
 
-                  <FormControlLabel
-                    control={<Checkbox checked={service.es_destacado} onChange={updateServiceHighlight(index)} />}
-                    label="Servicio destacado"
-                  />
+                  <Tooltip title="Los servicios destacados aparecen al inicio de la lista de servicios">
+                    <FormControlLabel
+                      control={<Checkbox checked={service.es_destacado} onChange={updateServiceHighlight(index)} />}
+                      label="Servicio destacado"
+                    />
+                  </Tooltip>
 
                   <Box>
                     <Button variant="text" color="error" disabled={form.servicios.length === 1} onClick={removeService(index)}>
@@ -540,11 +624,13 @@ export default function ProviderOnboarding(): React.JSX.Element {
           <Stack>
             <FormControlLabel
               control={<Checkbox checked={acceptTerms} onChange={(event) => setAcceptTerms(event.target.checked)} />}
-              label="Acepto Términos y Condiciones del marketplace."
-            />
-            <FormControlLabel
-              control={<Checkbox checked={acceptPrivacy} onChange={(event) => setAcceptPrivacy(event.target.checked)} />}
-              label="Acepto Aviso de Privacidad y tratamiento de datos personales."
+              label={
+                <>
+                  Acepto los{' '}
+                  <Link to="/terminos" target="_blank" rel="noopener noreferrer">Términos y Condiciones</Link>{' '}
+                  del marketplace y el Aviso de Privacidad y tratamiento de datos personales.
+                </>
+              }
             />
             <FormControlLabel
               control={<Checkbox checked={confirmCompliance} onChange={(event) => setConfirmCompliance(event.target.checked)} />}

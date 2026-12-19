@@ -7,6 +7,7 @@ import { useToast } from './ToastContext';
 
 interface User {
   id: string;
+  role?: string;
   nombre: string;
   segundo_nombre?: string;
   apellido_paterno: string;
@@ -18,13 +19,17 @@ interface User {
   fecha_nacimiento?: string;
   sexo?: string;
   profile_photo_url?: string;
+  is_provider?: boolean;
+  proveedor_id?: string | null;
 }
+
+export type LoginIdentifier = { correo: string } | { telefono: string };
 
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (identifier: LoginIdentifier, password: string) => Promise<void>;
   logout: () => Promise<void>;
   register: (userData: any) => Promise<void>;
   updateUser: (userData: Partial<User>) => void;
@@ -89,11 +94,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     };
   }, [navigate, showToast]);
 
-  const login = async (email: string, password: string): Promise<void> => {
+  const login = async (identifier: LoginIdentifier, password: string): Promise<void> => {
     setError(null);
     try {
       const data = await loginHook.login(
-        { correo : email, contraseña : password }
+        { ...identifier, contraseña : password }
       );
       
       // Guardar la información del usuario desde la respuesta de la API

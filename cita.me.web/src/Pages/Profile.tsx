@@ -64,7 +64,7 @@ export default function Profile(): React.JSX.Element {
 				<Stack 
 					spacing={3} 
 					direction={{ xs: 'column', md: 'row' }} 
-					alignItems="center">
+					sx={{ alignItems: 'center' }}>
 					<Avatar
 						sx={{ width: 96, height: 96, 
 							bgcolor: '#ffb74d', 
@@ -76,7 +76,7 @@ export default function Profile(): React.JSX.Element {
 							.map((part) => part[0])
 							.join('')}
 					</Avatar>
-					<Box flex={1}>
+					<Box sx={{ flex: 1 }}>
 						<Typography
 							variant="h3"
 							style={{ fontWeight: 700, color: '#2b2b2b', fontFamily: 'Playfair Display' }}
@@ -103,7 +103,7 @@ export default function Profile(): React.JSX.Element {
 				</Stack>
 			</Paper>
 
-			<Box mt={4} display="flex" flexDirection={{ xs: 'column', md: 'row' }} gap={3}>
+			<Box sx={{ mt: 4, display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 3 }}>
 				<Paper elevation={0} style={{ flex: 1, padding: '24px', borderRadius: '18px' }}>
 					<Typography variant="h5" gutterBottom style={{ fontWeight: 700 }}>
 						Acerca de {provider.nombre_comercial}
@@ -138,9 +138,7 @@ export default function Profile(): React.JSX.Element {
 							return (
 							<Box
 								key={dayLabel}
-								display="flex"
-								justifyContent="space-between"
-								alignItems="center"
+								sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
 							>
 								<Typography variant="body1" style={{ fontWeight: 600 }}>
 									{dayLabel}

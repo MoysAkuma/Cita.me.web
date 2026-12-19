@@ -23,13 +23,20 @@ export default function Login(): React.JSX.Element {
     event.preventDefault();
     setValidationError('');
 
-    if (!correo.trim()) {
-      setValidationError('El correo electrónico es requerido');
+    const identifier = correo.trim();
+    if (!identifier) {
+      setValidationError('El correo electrónico o teléfono es requerido');
       return;
     }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(correo)) {
-      setValidationError('El correo electrónico no es válido');
+    const isEmail = identifier.includes('@');
+    if (isEmail) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(identifier)) {
+        setValidationError('El correo electrónico no es válido');
+        return;
+      }
+    } else if (!/^\+?\d{10,}$/.test(identifier.replace(/[\s-]/g, ''))) {
+      setValidationError('El teléfono debe tener al menos 10 dígitos');
       return;
     }
     if (!contraseña) {
@@ -38,7 +45,10 @@ export default function Login(): React.JSX.Element {
     }
 
     try {
-      await login(correo, contraseña);
+      await login(
+        isEmail ? { correo: identifier } : { telefono: identifier.replace(/[\s-]/g, '') },
+        contraseña
+      );
     } catch (err) {
       // El error ya está manejado en el contexto
       console.error('Error en login:', err);
@@ -52,10 +62,10 @@ export default function Login(): React.JSX.Element {
           <Stack spacing={2.5}>
             <Box>
               <Typography variant="h4" gutterBottom>
-                Login
+                Acceso a tu cuenta
               </Typography>
               <Typography variant="body1" color="text.secondary">
-                Inicia sesión para gestionar tus citas.
+                Inicia sesión para solicitar o administrar tus citas.
               </Typography>
             </Box>
 
@@ -71,12 +81,11 @@ export default function Login(): React.JSX.Element {
             )}
 
             <TextField
-              label="Correo Electrónico"
-              type="email"
+              label="Correo Electrónico o Teléfono"
               fullWidth
               value={correo}
               onChange={(e) => { setCorreo(e.target.value); setValidationError(''); }}
-              inputProps={{ maxLength: 100 }}
+              slotProps={{ htmlInput: { maxLength: 100 } }}
             />
             <TextField
               label="Contraseña"
@@ -84,15 +93,17 @@ export default function Login(): React.JSX.Element {
               fullWidth
               value={contraseña}
               onChange={(e) => { setContraseña(e.target.value); setValidationError(''); }}
-              inputProps={{ maxLength: 100 }}
-              InputProps={{
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <IconButton onClick={() => setShowPassword(!showPassword)} edge="end" aria-label="toggle password visibility">
-                      {showPassword ? <VisibilityOff /> : <Visibility />}
-                    </IconButton>
-                  </InputAdornment>
-                )
+              slotProps={{
+                htmlInput: { maxLength: 100 },
+                input: {
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <IconButton onClick={() => setShowPassword(!showPassword)} edge="end" aria-label="toggle password visibility">
+                        {showPassword ? <VisibilityOff /> : <Visibility />}
+                      </IconButton>
+                    </InputAdornment>
+                  )
+                },
               }}
             />
 

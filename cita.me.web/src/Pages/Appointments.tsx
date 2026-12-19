@@ -98,7 +98,7 @@ export default function Appointments(): React.JSX.Element {
               <Card key={appointment.id} elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 3 }}>
                 <CardContent>
                   <Stack spacing={1.2}>
-                    <Box display="flex" justifyContent="space-between" alignItems="center" gap={1}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
                       <Typography variant="h6">{appointment.serviceName}</Typography>
                       <Chip label="Pendiente" size="small" color="warning" />
                     </Box>

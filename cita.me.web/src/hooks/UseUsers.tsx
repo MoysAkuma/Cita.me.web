@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { getUsers } from "../services/UsersService";
+import { UsersService } from "../services/UsersService";
 
 export const useUsers = () => {
   const [users, setUsers] = useState<any[]>([]);
@@ -8,7 +8,7 @@ export const useUsers = () => {
   useEffect(() => {
     const fetchUsers = async () => {
       try {
-        const data = await getUsers();
+        const data = await UsersService.getUsers();
         setUsers(data);
       } catch (err: any) {
         setError(err.message || "Error fetching users");

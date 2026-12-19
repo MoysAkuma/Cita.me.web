@@ -1,11 +1,13 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import {
   Alert,
   Box,
   Button,
+  Checkbox,
   CircularProgress,
   Container,
+  FormControlLabel,
   MenuItem,
   Paper,
   Stack,
@@ -62,6 +64,7 @@ export default function UserRegister(): React.JSX.Element {
   const [showPassword, setShowPassword] = React.useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState('');
+  const [acceptTerms, setAcceptTerms] = React.useState(false);
 
   React.useEffect(() => {
     if (success) {
@@ -116,6 +119,11 @@ export default function UserRegister(): React.JSX.Element {
       return false;
     }
 
+    if (!acceptTerms) {
+      setErrorMessage('Debes aceptar los Términos y Condiciones para registrarte');
+      return false;
+    }
+
     if (form.fechaNacimiento) {
       const birthDate = new Date(form.fechaNacimiento);
       const today = new Date();
@@ -146,7 +154,7 @@ export default function UserRegister(): React.JSX.Element {
       correo: form.correo,
       contraseña: form.contraseña,
       telefono: form.telefono || undefined,
-      telefono_whatsapp: form.telefonoWhatsapp || undefined,
+      telefono_whatsapp: form.telefonoWhatsapp || form.telefono || undefined,
       fecha_nacimiento: form.fechaNacimiento || undefined,
       sexo: form.sexo || undefined,
       profile_photo_url: form.profilePhotoUrl || undefined,
@@ -209,14 +217,14 @@ export default function UserRegister(): React.JSX.Element {
                     fullWidth
                     value={form.nombre}
                     onChange={updateForm('nombre')}
-                    inputProps={{ maxLength: 100 }}
+                    slotProps={{ htmlInput: { maxLength: 100 } }}
                   />
                   <TextField
                     label="Segundo Nombre"
                     fullWidth
                     value={form.segundoNombre}
                     onChange={updateForm('segundoNombre')}
-                    inputProps={{ maxLength: 100 }}
+                    slotProps={{ htmlInput: { maxLength: 100 } }}
                   />
                 </Stack>
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
@@ -225,14 +233,14 @@ export default function UserRegister(): React.JSX.Element {
                     fullWidth
                     value={form.apellidoPaterno}
                     onChange={updateForm('apellidoPaterno')}
-                    inputProps={{ maxLength: 100 }}
+                    slotProps={{ htmlInput: { maxLength: 100 } }}
                   />
                   <TextField
                     label="Apellido Materno"
                     fullWidth
                     value={form.apellidoMaterno}
                     onChange={updateForm('apellidoMaterno')}
-                    inputProps={{ maxLength: 100 }}
+                    slotProps={{ htmlInput: { maxLength: 100 } }}
                   />
                 </Stack>
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
@@ -242,7 +250,7 @@ export default function UserRegister(): React.JSX.Element {
                     fullWidth
                     value={form.fechaNacimiento}
                     onChange={updateForm('fechaNacimiento')}
-                    InputLabelProps={{ shrink: true }}
+                    slotProps={{ inputLabel: { shrink: true } }}
                   />
                   <TextField
                     label="Sexo"
@@ -265,7 +273,7 @@ export default function UserRegister(): React.JSX.Element {
                   rows={3}
                   value={form.acercaDeMi}
                   onChange={updateForm('acercaDeMi')}
-                  inputProps={{ maxLength: 500 }}
+                  slotProps={{ htmlInput: { maxLength: 500 } }}
                   helperText={`${form.acercaDeMi.length}/500 caracteres`}
                 />
               </Stack>
@@ -282,7 +290,7 @@ export default function UserRegister(): React.JSX.Element {
                     fullWidth
                     value={form.correo}
                     onChange={updateForm('correo')}
-                    inputProps={{ maxLength: 100 }}
+                    slotProps={{ htmlInput: { maxLength: 100 } }}
                   />
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                   <TextField
@@ -291,7 +299,7 @@ export default function UserRegister(): React.JSX.Element {
                     fullWidth
                     value={form.telefono}
                     onChange={updateForm('telefono')}
-                    inputProps={{ maxLength: 20 }}
+                    slotProps={{ htmlInput: { maxLength: 20 } }}
                   />
 
                   <TextField
@@ -300,7 +308,7 @@ export default function UserRegister(): React.JSX.Element {
                     fullWidth
                     value={form.telefonoWhatsapp}
                     onChange={updateForm('telefonoWhatsapp')}
-                    inputProps={{ maxLength: 20 }}
+                    slotProps={{ htmlInput: { maxLength: 20 } }}
                   />
                 </Stack>
                   
@@ -318,20 +326,22 @@ export default function UserRegister(): React.JSX.Element {
                   fullWidth
                   value={form.contraseña}
                   onChange={updateForm('contraseña')}
-                  inputProps={{ maxLength: 100 }}
                   helperText="Mínimo 8 caracteres"
-                  InputProps={{
-                    endAdornment: (
-                      <InputAdornment position="end">
-                        <IconButton
-                          onClick={handleClickShowPassword}
-                          edge="end"
-                          aria-label="toggle password visibility"
-                        >
-                          {showPassword ? <VisibilityOff /> : <Visibility />}
-                        </IconButton>
-                      </InputAdornment>
-                    )
+                  slotProps={{
+                    htmlInput: { maxLength: 100 },
+                    input: {
+                      endAdornment: (
+                        <InputAdornment position="end">
+                          <IconButton
+                            onClick={handleClickShowPassword}
+                            edge="end"
+                            aria-label="toggle password visibility"
+                          >
+                            {showPassword ? <VisibilityOff /> : <Visibility />}
+                          </IconButton>
+                        </InputAdornment>
+                      )
+                    },
                   }}
                 />
                 <TextField
@@ -340,23 +350,36 @@ export default function UserRegister(): React.JSX.Element {
                   fullWidth
                   value={form.confirmarContraseña}
                   onChange={updateForm('confirmarContraseña')}
-                  inputProps={{ maxLength: 100 }}
-                  InputProps={{
-                    endAdornment: (
-                      <InputAdornment position="end">
-                        <IconButton
-                          onClick={handleClickShowConfirmPassword}
-                          edge="end"
-                          aria-label="toggle confirm password visibility"
-                        >
-                          {showConfirmPassword ? <VisibilityOff /> : <Visibility />}
-                        </IconButton>
-                      </InputAdornment>
-                    )
+                  slotProps={{
+                    htmlInput: { maxLength: 100 },
+                    input: {
+                      endAdornment: (
+                        <InputAdornment position="end">
+                          <IconButton
+                            onClick={handleClickShowConfirmPassword}
+                            edge="end"
+                            aria-label="toggle confirm password visibility"
+                          >
+                            {showConfirmPassword ? <VisibilityOff /> : <Visibility />}
+                          </IconButton>
+                        </InputAdornment>
+                      )
+                    },
                   }}
                 />
               </Stack>
             </Box>
+
+            <FormControlLabel
+              control={<Checkbox checked={acceptTerms} onChange={(event) => { setAcceptTerms(event.target.checked); if (errorMessage) setErrorMessage(''); }} />}
+              label={
+                <>
+                  Acepto los{' '}
+                  <Link to="/terminos" target="_blank" rel="noopener noreferrer">Términos y Condiciones</Link>{' '}
+                  para usar este sitio.
+                </>
+              }
+            />
 
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
               <Button

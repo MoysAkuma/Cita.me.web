@@ -61,7 +61,7 @@ export default function Search(): React.JSX.Element {
                         <Card elevation={0} sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
                             <CardContent>
                                 <Stack spacing={1.2}>
-                                    <Box display="flex" justifyContent="space-between" alignItems="center" gap={1}>
+                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
                                         <Typography variant="h6">{provider.nombre_comercial}</Typography>
                                         <Chip size="small" label={`${provider.categoria.name}`} color="primary" />
                                     </Box>

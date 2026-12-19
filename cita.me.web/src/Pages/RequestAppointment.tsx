@@ -379,13 +379,14 @@ export default function RequestAppointment(): React.JSX.Element {
     }
 
     const appointmentPayload: SolictudCitaForm = {
-      proveedorId: selectedProvider.id,
-      servicioId: selectedService.id,
-      userId: user?.id,
-      nombreSolicitante: resolvedRequesterName,
-      whatsappSolicitante: resolvedRequesterPhone,
-      correoSolicitante: resolvedRequesterEmail,
-      fechaSolicitada: `${selectedDate}T${baseForm.preferredTime}:00`,
+      proveedor_id: selectedProvider.id,
+      servicio_id: selectedService.id,
+      user_id: user?.id,
+      nombre_solicitante: resolvedRequesterName,
+      whatsapp_solicitante: resolvedRequesterPhone,
+      correo_solicitante: resolvedRequesterEmail,
+      fecha_solicitada: selectedDate,
+      hora_solicitada: baseForm.preferredTime,
       notas: baseForm.notes,
     };
 
@@ -507,15 +508,17 @@ export default function RequestAppointment(): React.JSX.Element {
             type="date"
             value={selectedDate}
             onChange={(event) => handleDateChange(event.target.value)}
-            InputLabelProps={{ shrink: true }}
-            inputProps={{ min: new Date().toISOString().split('T')[0] }}
+            slotProps={{
+              inputLabel: { shrink: true },
+              htmlInput: { min: new Date().toISOString().split('T')[0] },
+            }}
             error={Boolean(dateError)}
             helperText={dateError ?? 'Solo se permiten días disponibles en el horario del proveedor.'}
             fullWidth
           />
 
           {availableWeekdayLabels.length > 0 && (
-            <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
+            <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
               {availableWeekdayLabels.map((dayLabel) => (
                 <Chip key={dayLabel} size="small" variant="outlined" label={dayLabel} />
               ))}

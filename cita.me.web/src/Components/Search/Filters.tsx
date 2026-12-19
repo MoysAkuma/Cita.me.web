@@ -94,12 +94,14 @@ export default function Filters({ onSearch }: FiltersProps): React.JSX.Element {
                             placeholder="Buscar servicios, profesionales, especialidades..."
                             value={filters.search}
                             onChange={(e) => handleFilterChange('search', e.target.value)}
-                            InputProps={{
-                                startAdornment: (
-                                    <InputAdornment position="start">
-                                        <SearchIcon />
-                                    </InputAdornment>
-                                ),
+                            slotProps={{
+                                input: {
+                                    startAdornment: (
+                                        <InputAdornment position="start">
+                                            <SearchIcon />
+                                        </InputAdornment>
+                                    ),
+                                },
                             }}
                         />
                     </Box>
@@ -174,8 +176,8 @@ export default function Filters({ onSearch }: FiltersProps): React.JSX.Element {
                             type="date"
                             value={filters.availabilityDate}
                             onChange={(e) => handleFilterChange('availabilityDate', e.target.value)}
-                            InputLabelProps={{
-                                shrink: true,
+                            slotProps={{
+                                inputLabel: { shrink: true },
                             }}
                         />
                     </Box>

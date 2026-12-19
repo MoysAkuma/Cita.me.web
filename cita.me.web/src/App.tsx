@@ -11,6 +11,7 @@ import Appointments from './Pages/Appointments';
 import Login from './Pages/Login';
 import ProviderOnboarding from './Pages/ProviderOnboarding';
 import UserRegister from './Pages/UserRegister';
+import Terms from './Pages/Terms';
 import { ToastProvider } from './contexts/ToastContext';
 import './App.css';
 
@@ -62,12 +63,13 @@ function AppContent(): React.JSX.Element {
           <Route path="/login" element={ <Login /> } />
           <Route path="/register" element={ <UserRegister /> } />
           <Route path="/provider-onboarding" element={ <ProviderOnboarding /> } />
+          <Route path="/terminos" element={ <Terms /> } />
         </Routes>
     </>);
 }
 
 function AppHeader(): React.JSX.Element {
-  const { isAuthenticated, isLoading, logout } = useAuth();
+  const { user, isAuthenticated, isLoading, logout } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = async (): Promise<void> => {
@@ -95,8 +97,16 @@ function AppHeader(): React.JSX.Element {
           {!isLoading && isAuthenticated ? (
             <>
               <Button component={Link} to="/appointments" color="inherit">Citas</Button>
-              <Button component={Link} to="/provider-onboarding" color="inherit">Onboarding</Button>
+              {user?.is_provider ? (
+                <>
+                  <Button component={Link} to="/appointments" color="inherit">Administrar citas</Button>
+                  <Button component={Link} to={`/provider/${user.proveedor_id}`} color="inherit">Mi negocio</Button>
+                </>
+              ) : (
+                <Button component={Link} to="/provider-onboarding" color="inherit">Registrarme como proveedor</Button>
+              )}
               <Button onClick={handleLogout} variant="outlined" size="small">Cerrar sesión</Button>
+
             </>
           ) : (
             <>

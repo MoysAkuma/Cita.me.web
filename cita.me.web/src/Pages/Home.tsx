@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Typography, Container, Box, Paper, Stack } from '@mui/material';
+import { Button, Typography, Container, Paper, Stack } from '@mui/material';
 
 export default function Home(): React.JSX.Element {
   return (
@@ -27,8 +27,7 @@ export default function Home(): React.JSX.Element {
                 <Stack
                     direction={{ xs: 'column', sm: 'row' }}
                     spacing={2}
-                    justifyContent="center"
-                    sx={{ mb: 4 }}
+                    sx={{ mb: 4, justifyContent: 'center' }}
                 >
                     <Button variant="contained" size="large" component={Link} to="/search">
                         Buscar proveedores
@@ -46,15 +45,15 @@ export default function Home(): React.JSX.Element {
 
                 <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
                     <Paper elevation={0} sx={{ flex: 1, p: 2.5, borderRadius: 3, bgcolor: 'background.default' }}>
-                        <Typography variant="subtitle1" fontWeight={700}>1. Elige proveedor</Typography>
+                        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>1. Elige proveedor</Typography>
                         <Typography variant="body2" color="text.secondary">Explora opciones cercanas con sus servicios y disponibilidad.</Typography>
                     </Paper>
                     <Paper elevation={0} sx={{ flex: 1, p: 2.5, borderRadius: 3, bgcolor: 'background.default' }}>
-                        <Typography variant="subtitle1" fontWeight={700}>2. Selecciona fecha</Typography>
+                        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>2. Selecciona fecha</Typography>
                         <Typography variant="body2" color="text.secondary">Escoge el día desde calendario y ajusta tu solicitud.</Typography>
                     </Paper>
                     <Paper elevation={0} sx={{ flex: 1, p: 2.5, borderRadius: 3, bgcolor: 'background.default' }}>
-                        <Typography variant="subtitle1" fontWeight={700}>3. Confirma cita</Typography>
+                        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>3. Confirma cita</Typography>
                         <Typography variant="body2" color="text.secondary">Completa tus datos y confirma en un solo paso.</Typography>
                     </Paper>
                 </Stack>
