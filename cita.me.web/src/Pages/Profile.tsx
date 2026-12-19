@@ -6,27 +6,118 @@ import {
 	Box,
 	Button,
 	Chip,
-	CircularProgress,
 	Container,
 	Divider,
 	Paper,
+	Skeleton,
 	Stack,
 	Typography
 } from '@mui/material';
 import { useGetProvider } from '../hooks/Provider/useGetProvider';
+import { useAuth } from '../contexts/AuthContext';
+import ProfileEditor from './ProfileEditor';
 
 const dayLabels = ['Dom', 'Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab'];
 
+const formatServicePrice = (price: string | number): string => {
+	const numericPrice = typeof price === 'number' ? price : Number(price);
+	if (String(price).trim() !== '' && Number.isFinite(numericPrice)) {
+		return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(numericPrice);
+	}
+	return String(price);
+};
+
+const formatServiceDuration = (duration: string | number): string => {
+	const value = String(duration).trim();
+	return /^\d+(\.\d+)?$/.test(value) ? `${value} min` : value;
+};
+
+function ProfileSkeleton(): React.JSX.Element {
+	return (
+		<Container maxWidth="lg" sx={{ pt: 6, pb: 8 }} role="status" aria-label="Cargando perfil" aria-busy="true">
+			<Paper
+				elevation={0}
+				sx={{
+					p: '28px',
+					borderRadius: '20px',
+					background: 'linear-gradient(120deg, #ffe7c4 0%, #fff3dc 45%, #f7fbff 100%)'
+				}}
+			>
+				<Stack spacing={3} direction={{ xs: 'column', md: 'row' }} sx={{ alignItems: 'center' }}>
+					<Skeleton variant="circular" width={96} height={96} />
+					<Box sx={{ flex: 1, width: '100%' }}>
+						<Skeleton variant="text" width="60%" height={56} />
+						<Skeleton variant="text" width="80%" height={32} />
+						<Stack direction="row" spacing={1} sx={{ mt: '14px' }}>
+							{[0, 1, 2].map((item) => (
+								<Skeleton key={item} variant="rounded" width={100} height={32} />
+							))}
+						</Stack>
+					</Box>
+					<Stack spacing={1.5} sx={{ width: { xs: '100%', md: 180 } }}>
+						<Skeleton variant="rounded" height={42} />
+						<Skeleton variant="rounded" height={36} />
+					</Stack>
+				</Stack>
+			</Paper>
+
+			<Box sx={{ mt: 4, display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 3 }}>
+				<Paper elevation={0} sx={{ flex: 1, p: '24px', borderRadius: '18px' }}>
+					<Skeleton variant="text" width="55%" height={36} />
+					<Skeleton variant="text" width="100%" />
+					<Skeleton variant="text" width="75%" />
+					<Divider sx={{ my: 3 }} />
+					<Skeleton variant="text" width={120} height={32} />
+					<Stack spacing={1.5} sx={{ mt: '12px' }}>
+						{[0, 1].map((item) => (
+							<Paper key={item} variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+								<Skeleton variant="text" width="50%" height={28} />
+								<Skeleton variant="text" width="80%" />
+								<Skeleton variant="text" width="60%" />
+							</Paper>
+						))}
+					</Stack>
+					<Divider sx={{ my: 3 }} />
+					<Skeleton variant="text" width={150} height={32} />
+					<Stack spacing={1.5} sx={{ mt: 2 }}>
+						{dayLabels.map((day) => (
+							<Box key={day} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+								<Skeleton variant="text" width={35} />
+								<Skeleton variant="text" width={110} />
+								<Skeleton variant="rounded" width={80} height={24} />
+							</Box>
+						))}
+					</Stack>
+				</Paper>
+				<Paper elevation={0} sx={{ width: { xs: '100%', md: 320 }, boxSizing: 'border-box', p: '24px', borderRadius: '18px' }}>
+					<Skeleton variant="text" width="90%" height={36} />
+					<Stack spacing={1.5}>
+						{[0, 1, 2].map((item) => <Skeleton key={item} variant="text" width="85%" />)}
+					</Stack>
+					<Divider sx={{ my: 3 }} />
+					<Skeleton variant="text" width={100} height={32} />
+					<Stack spacing={1.5} sx={{ mt: '12px' }}>
+						{[0, 1, 2].map((item) => <Skeleton key={item} variant="text" width="75%" />)}
+					</Stack>
+					<Skeleton variant="rounded" height={36} sx={{ mt: 3 }} />
+				</Paper>
+			</Box>
+		</Container>
+	);
+}
+
 export default function Profile(): React.JSX.Element {
 	const { id } = useParams<{ id: string }>();
-	const { provider, loading, error } = useGetProvider(id ?? '');
+	const { provider, loading, error, success, setProvider } = useGetProvider(id ?? '');
+	const { user, isLoading: authLoading } = useAuth();
+	const [editing, setEditing] = React.useState(false);
 
-	if (loading) {
-		return (
-			<Container maxWidth="lg" sx={{ py: 8, display: 'flex', justifyContent: 'center' }}>
-				<CircularProgress />
-			</Container>
-		);
+	React.useEffect(() => {
+		setEditing(false);
+	}, [id, user?.id]);
+
+	if (loading || (id && provider && provider.id !== id && !error) || (id && !provider && !error && !success)) {
+		return <ProfileSkeleton />;
 	}
 
 	if (error) {
@@ -42,6 +133,21 @@ export default function Profile(): React.JSX.Element {
 			<Container maxWidth="lg" sx={{ py: 6 }}>
 				<Alert severity="warning">No se encontro informacion del proveedor.</Alert>
 			</Container>
+		);
+	}
+
+	const isOwner = !authLoading && Boolean(user?.id && user.id === provider.adminId);
+	if (isOwner && editing) {
+		return (
+			<ProfileEditor
+				key={provider.id}
+				provider={provider}
+				onCancel={() => setEditing(false)}
+				onSaved={(updated) => {
+					setProvider(updated);
+					setEditing(false);
+				}}
+			/>
 		);
 	}
 
@@ -93,9 +199,15 @@ export default function Profile(): React.JSX.Element {
 						</Stack>
 					</Box>
 					<Stack spacing={1.5} style={{ minWidth: '180px' }}>
-						<Button variant="contained" color="primary" size="large" component={Link} to={`/request-appointment/${provider.id}`}>
-							Solicitar cita
-						</Button>
+						{isOwner ? (
+							<Button variant="contained" color="primary" size="large" onClick={() => setEditing(true)}>
+								Editar perfil
+							</Button>
+						) : (
+							<Button variant="contained" color="primary" size="large" component={Link} to={`/request-appointment/${provider.id}`}>
+								Solicitar cita
+							</Button>
+						)}
 						<Button variant="outlined" color="primary" component={Link} to="/search">
 							Ver mas proveedores
 						</Button>
@@ -117,10 +229,24 @@ export default function Profile(): React.JSX.Element {
 					<Typography variant="h6" style={{ fontWeight: 700 }}>
 						Servicios
 					</Typography>
-					<Stack direction="row" spacing={1} style={{ marginTop: '12px', flexWrap: 'wrap' }}>
+					<Stack spacing={1.5} sx={{ mt: '12px' }}>
 						{provider.servicios?.map((service) => (
-							<Chip key={service.id} label={service.name} style={{ marginBottom: '8px' }} />
+							<Paper key={service.id} variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+								<Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+									{service.name}
+								</Typography>
+								<Typography variant="body2" sx={{ color: '#555', mt: 0.5 }}>
+									{service.descripcion || 'Sin descripcion disponible.'}
+								</Typography>
+								<Stack direction="row" sx={{ gap: 2, flexWrap: 'wrap', mt: 1 }}>
+									<Typography variant="body2">Precio: {formatServicePrice(service.precio)}</Typography>
+									<Typography variant="body2">Duracion: {formatServiceDuration(service.duration)}</Typography>
+								</Stack>
+							</Paper>
 						))}
+						{!provider.servicios?.length && (
+							<Typography variant="body2" sx={{ color: '#777' }}>No hay servicios registrados.</Typography>
+						)}
 					</Stack>
 					<Divider style={{ margin: '24px 0' }} />
 					<Typography variant="h6" style={{ fontWeight: 700 }}>
@@ -193,7 +319,7 @@ export default function Profile(): React.JSX.Element {
 						<Typography variant="body2" style={{ color: '#555' }}>Estado: {provider.estado.name}</Typography>
 						<Typography variant="body2" style={{ color: '#555' }}>Categoria: {provider.categoria.name}</Typography>
 					</Stack>
-					<Button
+					{!isOwner && <Button
 						variant="contained"
 						color="primary"
 						fullWidth
@@ -202,7 +328,7 @@ export default function Profile(): React.JSX.Element {
 						style={{ marginTop: '24px' }}
 					>
 						Reservar ahora
-					</Button>
+					</Button>}
 				</Paper>
 			</Box>
 		</Container>

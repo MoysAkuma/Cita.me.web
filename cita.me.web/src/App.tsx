@@ -96,14 +96,16 @@ function AppHeader(): React.JSX.Element {
         <Box sx={{ display: 'flex', gap: { xs: 0.5, sm: 1 } }}>
           {!isLoading && isAuthenticated ? (
             <>
-              <Button component={Link} to="/appointments" color="inherit">Citas</Button>
               {user?.is_provider ? (
                 <>
                   <Button component={Link} to="/appointments" color="inherit">Administrar citas</Button>
                   <Button component={Link} to={`/provider/${user.proveedor_id}`} color="inherit">Mi negocio</Button>
                 </>
               ) : (
-                <Button component={Link} to="/provider-onboarding" color="inherit">Registrarme como proveedor</Button>
+                <>
+                  <Button component={Link} to="/appointments" color="inherit">Mis citas</Button>
+                  <Button component={Link} to="/provider-onboarding" color="inherit">Registrarme como proveedor</Button>
+                </>
               )}
               <Button onClick={handleLogout} variant="outlined" size="small">Cerrar sesión</Button>
 

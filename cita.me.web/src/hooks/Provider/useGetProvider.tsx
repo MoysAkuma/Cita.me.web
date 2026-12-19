@@ -31,5 +31,5 @@ export const useGetProvider = (providerId: string) => {
         void fetchProvider();
     }, [providerId, start, succeed, fail, finish, reset]);
 
-    return { loading, error, success, provider };
+    return { loading, error, success, provider, setProvider };
 };

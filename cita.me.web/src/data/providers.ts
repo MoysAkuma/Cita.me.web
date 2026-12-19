@@ -1,9 +1,20 @@
 type Horarios = {
+  id?: number;
   hora_apertura: string;
   hora_cierre: string;
   dia_semana: number;
   status?: string;
   disponibilidad?: string;
+};
+
+export type ProfileUpdate = {
+  nombre_comercial: string;
+  descripcion: string;
+  direccion: string;
+  telefono: string;
+  whatsapp: string;
+  servicios: { name: string; descripcion: string; duration: number; precio: number }[];
+  horarios: { id?: number; dia_semana: number; hora_apertura: string; hora_cierre: string; disponibilidad: string }[];
 };
 
 type HorarioOnboarding = {
@@ -15,9 +26,9 @@ type HorarioOnboarding = {
 type Servicio = {
   id : number;
   name: string;
-  descripcion: string;
-  duration: string;
-  precio: string;
+  descripcion: string | null;
+  duration: string | number;
+  precio: string | number;
   rating: string;
   es_destacado: boolean;
   orden: number;

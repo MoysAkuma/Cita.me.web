@@ -1,6 +1,6 @@
 import {api} from '../api/backendConfig';
 import endpoints from '../config/endpoints.json';
-import { ProviderProfile, FiltersFetch, OnboardingForm } from '../data/providers';
+import { ProviderProfile, ProfileUpdate, FiltersFetch, OnboardingForm } from '../data/providers';
 
 const getProviders = async ( page:number, limit : number, filters: FiltersFetch ): Promise<ProviderProfile[]> => {
     const response = await api.get(endpoints.proveedor.base, { params: { page, limit, ...filters } });
@@ -17,4 +17,9 @@ const createProvider = async (userId: string, input: OnboardingForm): Promise<{ 
     return response.data.data;
 };
 
-export { getProviders, getProvider, createProvider };
+const updateProfile = async (providerId: string, input: ProfileUpdate): Promise<Pick<ProviderProfile, 'servicios' | 'horario'>> => {
+    const response = await api.put(`${endpoints.proveedor.base}/${providerId}/profile`, input);
+    return response.data.data;
+};
+
+export { getProviders, getProvider, createProvider, updateProfile };
