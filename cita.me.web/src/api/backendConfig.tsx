@@ -164,7 +164,7 @@ api.interceptors.response.use(
       console.error('Error interno del servidor. Inténtalo más tarde.');
     }
 
-    if (error.request) {
+    if (error.request && !error.response) {
       // La petición se hizo pero el servidor nunca respondió (error de red)
       console.error('No se pudo conectar con el servidor. Verifica tu conexión.');
     }

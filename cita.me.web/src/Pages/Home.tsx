@@ -30,10 +30,7 @@ export default function Home(): React.JSX.Element {
                     sx={{ mb: 4, justifyContent: 'center' }}
                 >
                     <Button variant="contained" size="large" component={Link} to="/search">
-                        Buscar proveedores
-                    </Button>
-                    <Button variant="outlined" size="large" component={Link} to="/provider/44b0b79e-6308-41a6-8dec-c40f8539c37b">
-                        Ver perfil de ejemplo
+                        Buscar proveedores de servicios
                     </Button>
                     <Button variant="text" size="large" component={Link} to="/request-appointment">
                         Solicitar cita ahora
@@ -45,7 +42,7 @@ export default function Home(): React.JSX.Element {
 
                 <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
                     <Paper elevation={0} sx={{ flex: 1, p: 2.5, borderRadius: 3, bgcolor: 'background.default' }}>
-                        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>1. Elige proveedor</Typography>
+                        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>1. Elige entre los negocios registrados</Typography>
                         <Typography variant="body2" color="text.secondary">Explora opciones cercanas con sus servicios y disponibilidad.</Typography>
                     </Paper>
                     <Paper elevation={0} sx={{ flex: 1, p: 2.5, borderRadius: 3, bgcolor: 'background.default' }}>

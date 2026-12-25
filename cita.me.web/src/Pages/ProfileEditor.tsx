@@ -7,6 +7,7 @@ import {
 import { ProviderProfile, ProfileUpdate } from '../data/providers';
 import { updateProfile } from '../services/ProviderService';
 import { useToast } from '../contexts/ToastContext';
+import { useCatProveedores } from '../hooks/Catalogues/useCatProveedores';
 
 const days = ['Domingo', 'Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado'];
 const availabilityOptions = ['Disponible', 'Cerrado', 'Alta demanda', 'Pocas citas', 'Alta', 'Baja', 'Normal'];
@@ -30,6 +31,9 @@ type Props = {
 
 export default function ProfileEditor({ provider, onCancel, onSaved }: Props): React.JSX.Element {
 	const { showToast } = useToast();
+	const { getProveedores } = useCatProveedores();
+	const [categories, setCategories] = React.useState<{ id: number; name: string }[]>([]);
+	const [categoria, setCategoria] = React.useState(provider.categoria?.id ?? 0);
 	const [details, setDetails] = React.useState({
 		nombre_comercial: provider.nombre_comercial,
 		descripcion: provider.descripcion ?? '',
@@ -52,6 +56,21 @@ export default function ProfileEditor({ provider, onCancel, onSaved }: Props): R
 	const [saving, setSaving] = React.useState(false);
 	const [error, setError] = React.useState('');
 
+	React.useEffect(() => {
+		void getProveedores()
+			.then((response: any) => {
+				const items = Array.isArray(response) ? response : Array.isArray(response?.data) ? response.data : [];
+				setCategories(items
+					.map((item: any) => {
+						const id = Number(item?.id);
+						const name = item?.nombre ?? item?.name;
+						return Number.isFinite(id) && name ? { id, name: String(name) } : null;
+					})
+					.filter((item: { id: number; name: string } | null): item is { id: number; name: string } => item !== null));
+			})
+			.catch(() => setError('No se pudieron cargar las categorias.'));
+	}, []);
+
 	const updateSchedule = (day: number, patch: Partial<ScheduleDraft>) => {
 		setSchedules((current) => current.map((schedule) =>
 			schedule.dia_semana === day ? { ...schedule, ...patch } : schedule
@@ -63,6 +82,10 @@ export default function ProfileEditor({ provider, onCancel, onSaved }: Props): R
 		setError('');
 		if (!details.nombre_comercial.trim()) {
 			setError('El nombre comercial es obligatorio.');
+			return;
+		}
+		if (!categoria) {
+			setError('Selecciona una categoria.');
 			return;
 		}
 		if (schedules.some((schedule) => schedule.enabled && schedule.hora_apertura >= schedule.hora_cierre)) {
@@ -78,6 +101,7 @@ export default function ProfileEditor({ provider, onCancel, onSaved }: Props): R
 		const input: ProfileUpdate = {
 			...details,
 			nombre_comercial: details.nombre_comercial.trim(),
+			categoria,
 			servicios: services.map((service) => ({
 				...service, name: service.name.trim(), duration: Number(service.duration), precio: Number(service.precio)
 			})),
@@ -87,7 +111,14 @@ export default function ProfileEditor({ provider, onCancel, onSaved }: Props): R
 		setSaving(true);
 		try {
 			const updated = await updateProfile(provider.id, input);
-			onSaved({ ...provider, ...details, nombre_comercial: input.nombre_comercial, ...updated });
+			const selectedCategory = categories.find((category) => category.id === categoria);
+			onSaved({
+				...provider,
+				...details,
+				nombre_comercial: input.nombre_comercial,
+				categoria: selectedCategory ?? provider.categoria,
+				...updated
+			});
 			showToast({ message: 'Perfil actualizado correctamente.', severity: 'success' });
 		} catch (saveError: unknown) {
 			const message = axios.isAxiosError<{ message?: string }>(saveError)
@@ -111,6 +142,12 @@ export default function ProfileEditor({ provider, onCancel, onSaved }: Props): R
 							<TextField label="Nombre comercial" required fullWidth disabled={saving} value={details.nombre_comercial}
 								slotProps={{ htmlInput: { maxLength: 100 } }}
 								onChange={(event) => setDetails({ ...details, nombre_comercial: event.target.value })} />
+							<TextField select label="Categoria" required fullWidth disabled={saving} value={categoria}
+								onChange={(event) => setCategoria(Number(event.target.value))}>
+								{categories.map((category) => (
+									<MenuItem key={category.id} value={category.id}>{category.name}</MenuItem>
+								))}
+							</TextField>
 							<TextField label="Descripcion" multiline rows={3} fullWidth disabled={saving} value={details.descripcion}
 								slotProps={{ htmlInput: { maxLength: 500 } }}
 								onChange={(event) => setDetails({ ...details, descripcion: event.target.value })} />

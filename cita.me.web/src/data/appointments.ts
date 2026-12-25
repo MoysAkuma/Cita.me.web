@@ -1,15 +1,38 @@
 export type SolictudCitaForm = {
     proveedor_id: string;
-    servicio_id: number;
+    servicio_id: string;
     fecha_solicitada: string;
     hora_solicitada: string;
-    sucursal_id?: number;
+    sucursal_id?: string;
     user_id?: string;
     nombre_solicitante?: string;
     whatsapp_solicitante?: string;
     correo_solicitante?: string;
     notas?: string;
 };
+
+export type AppointmentRecord = {
+    id: string;
+    usuario_id: string;
+    proveedor_id: string;
+    proveedor_nombre: string;
+    servicio_id: string;
+    servicio_nombre: string;
+    nombre_solicitante: string;
+    whatsapp_solicitante: string;
+    correo_solicitante: string;
+    fecha_solicitada: string;
+    hora_solicitada: string;
+    fecha_propuesta: string | null;
+    hora_propuesta: string | null;
+    propuesta_rechazada: boolean;
+    status_nombre: string;
+    notas: string | null;
+};
+
+export type AppointmentAction =
+    | { action: 'accept' | 'reject' | 'accept_proposal' | 'reject_proposal' }
+    | { action: 'propose'; fecha_propuesta: string; hora_propuesta: string };
 
 export type ConfirmacionCitaForm = {
     usuario_id: string;

@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createProvider } from '../../services/ProviderService';
 import { useAsyncStatus } from '../common/useAsyncStatus';
+import { useAuth } from '../../contexts/AuthContext';
 
 export const useOnboarding = (userId: string) => {
     const { loading, error, success, start, succeed, fail, finish } = useAsyncStatus();
     const [providerId, setProviderId] = useState<string | null>(null);
     const navigate = useNavigate();
+    const { updateUser } = useAuth();
 
     const onboard = async (input: any) => {
         start();
@@ -18,6 +20,7 @@ export const useOnboarding = (userId: string) => {
             succeed();
 
             if (id) {
+                updateUser({ is_provider: true, proveedor_id: id });
                 navigate(`/provider/${id}`);
                 return;
             }

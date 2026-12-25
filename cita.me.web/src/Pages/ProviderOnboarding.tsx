@@ -5,6 +5,7 @@ import {
   Box,
   Button,
   Checkbox,
+  CircularProgress,
   Container,
   FormControlLabel,
   MenuItem,
@@ -25,6 +26,7 @@ import { useCatEstados } from '../hooks/Catalogues/useCatEstados';
 import { useCatCiudad } from '../hooks/Catalogues/useCatCiudad';
 import { useOnboarding } from '../hooks/Provider/useOnboarding';
 import { useAuth } from '../contexts/AuthContext';
+import PricingPlans from '../Components/PricingPlans';
 
 type CatalogueOption = {
   id: number;
@@ -99,6 +101,39 @@ const emptyCatalogueOption: CatalogueOption = {
 };
 
 export default function ProviderOnboarding(): React.JSX.Element {
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <Container maxWidth="md" sx={{ py: 6, display: 'flex', justifyContent: 'center' }}>
+        <CircularProgress aria-label="Comprobando sesión" />
+      </Container>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <Container maxWidth="sm" sx={{ py: { xs: 3, md: 6 } }}>
+        <Paper elevation={0} sx={{ p: { xs: 2.5, md: 4 }, borderRadius: 4 }}>
+          <Stack spacing={2}>
+            <Typography variant="h4">Registra tu negocio</Typography>
+            <Typography color="text.secondary">
+              Crea una cuenta o inicia sesión para registrarte como proveedor.
+            </Typography>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+              <Button component={Link} to="/register" variant="contained">Crear cuenta</Button>
+              <Button component={Link} to="/login" variant="outlined">Iniciar sesión</Button>
+            </Stack>
+          </Stack>
+        </Paper>
+      </Container>
+    );
+  }
+
+  return <ProviderOnboardingForm />;
+}
+
+function ProviderOnboardingForm(): React.JSX.Element {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { onboard, loading, error } = useOnboarding(user?.id ?? '');
@@ -408,6 +443,7 @@ export default function ProviderOnboarding(): React.JSX.Element {
 
   return (
     <Container maxWidth="md" sx={{ py: { xs: 3, md: 6 } }}>
+      <PricingPlans />
       <Paper elevation={0} sx={{ p: { xs: 2.5, md: 4 }, borderRadius: 4 }}>
         <Stack spacing={3} component="form" onSubmit={handleSubmit}>
           <Box>

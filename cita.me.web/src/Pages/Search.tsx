@@ -12,7 +12,7 @@ import {
     Stack,
     Paper,
     Alert,
-    CircularProgress
+    Skeleton
 } from '@mui/material';
 import { useGetProviders } from '../hooks/Provider/useGetProviders';
 
@@ -21,7 +21,7 @@ function getNextAvailableLabel(openingTime: string): string {
 }
 
 export default function Search(): React.JSX.Element {
-    const { providers, loading, error, refetchProviders } = useGetProviders(1, 20, {});
+    const { providers, loading, error, success, refetchProviders } = useGetProviders(1, 20, {});
 
   return (
         <Container maxWidth="lg" sx={{ py: { xs: 3, md: 6 } }}>
@@ -37,8 +37,34 @@ export default function Search(): React.JSX.Element {
             </Paper>
 
             {loading && (
-                <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-                    <CircularProgress />
+                <Box
+                    role="status"
+                    aria-label="Cargando proveedores"
+                    sx={{
+                        display: 'grid',
+                        gap: 2.5,
+                        gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }
+                    }}
+                >
+                    {[0, 1, 2, 3].map((item) => (
+                        <Card key={item} aria-hidden="true" elevation={0} sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                            <CardContent>
+                                <Stack spacing={1.2}>
+                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+                                        <Skeleton variant="text" width="55%" height={32} />
+                                        <Skeleton variant="rounded" width={80} height={24} />
+                                    </Box>
+                                    <Skeleton variant="text" width="75%" />
+                                    <Skeleton variant="text" width="60%" />
+                                    <Skeleton variant="rounded" width={150} height={24} />
+                                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.2} sx={{ pt: 1 }}>
+                                        <Skeleton variant="rounded" height={36} sx={{ flex: 1 }} />
+                                        <Skeleton variant="rounded" height={36} sx={{ flex: 1 }} />
+                                    </Stack>
+                                </Stack>
+                            </CardContent>
+                        </Card>
+                    ))}
                 </Box>
             )}
 
@@ -48,7 +74,13 @@ export default function Search(): React.JSX.Element {
                 </Alert>
             )}
 
-            {!loading && (
+            {!loading && success && providers.length === 0 && (
+                <Alert severity="warning" sx={{ mb: 2 }}>
+                    No se encontraron proveedores de servicio para los filtros seleccionados, por favor ajusta tus criterios de búsqueda.
+                </Alert>
+            )}
+
+            {!loading && !error && (
             <Box
                 sx={{
                     display: 'grid',
@@ -76,7 +108,7 @@ export default function Search(): React.JSX.Element {
                                     />
                                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.2} sx={{ pt: 1 }}>
                                         <Button component={Link} to={`/provider/${provider.id}`} variant="outlined" fullWidth>
-                                            Ver perfil
+                                            Ver negocio
                                         </Button>
                                         <Button component={Link} to={`/request-appointment/${provider.id}`} variant="contained" fullWidth>
                                             Solicitar cita

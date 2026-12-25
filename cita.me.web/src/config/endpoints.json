@@ -19,7 +19,7 @@
     "documentacion": "/proveedores/:id/documentacion"
   },
   "appointments": {
-    "base": "/api/v1/appointments",
+    "base": "/citas",
     "create": "/api/v1/appointments/create",
     "update": "/api/v1/appointments/update",
     "delete": "/api/v1/appointments/delete"

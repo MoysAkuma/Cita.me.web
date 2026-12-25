@@ -13,6 +13,7 @@ export type ProfileUpdate = {
   direccion: string;
   telefono: string;
   whatsapp: string;
+  categoria: number;
   servicios: { name: string; descripcion: string; duration: number; precio: number }[];
   horarios: { id?: number; dia_semana: number; hora_apertura: string; hora_cierre: string; disponibilidad: string }[];
 };
@@ -24,7 +25,7 @@ type HorarioOnboarding = {
 };
 
 type Servicio = {
-  id : number;
+  id : string;
   name: string;
   descripcion: string | null;
   duration: string | number;
@@ -114,7 +115,7 @@ export const defaultProviders: ProviderProfile[] = [
     descripcion: 'Atención detallada y productos hipoalergénicos para manos y pies.',
     servicios: [
       {
-        id: 1,
+        id: '18a6bb49-2954-4ca5-a951-8cb4169bec53',
         name: 'Uñas acrílicas',
         duration: '2 horas',
         precio: '$500 MXN',
@@ -124,7 +125,7 @@ export const defaultProviders: ProviderProfile[] = [
         orden: 1
       },
       {
-        id: 2,
+        id: '2c1e9421-168a-47b6-bf09-b23a1d3d8647',
         name: 'Gelish',
         duration: '1.5 horas',
         precio: '$400 MXN',

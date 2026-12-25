@@ -16,6 +16,7 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { SolictudCitaForm } from '../data/appointments';
 import { useRequestAppointment } from '../hooks/Appointments/useRequestAppointment';
+import { useAppointmentAvailability } from '../hooks/Appointments/useAppointmentAvailability';
 import { useGetProvider } from '../hooks/Provider/useGetProvider';
 
 type CalendarEvent = {
@@ -27,25 +28,8 @@ type CalendarEvent = {
   start: string;
   end: string;
   providerId: string;
-  serviceId: number;
+  serviceId: string;
   createdAt: string;
-};
-
-type LocalAppointment = {
-  id: string;
-  providerId: string;
-  providerName: string;
-  serviceId: number;
-  serviceName: string;
-  date: string;
-  preferredTime: string;
-  requesterName: string;
-  requesterPhone: string;
-  requesterEmail: string;
-  notes: string;
-  requestedByUserId: string | null;
-  createdAt: string;
-  status: 'pending';
 };
 
 const toMinutes = (time: string): number => {
@@ -256,6 +240,17 @@ export default function RequestAppointment(): React.JSX.Element {
 
   const selectedService = availableServices.find((service) => String(service.id) === selectedServiceId);
 
+  const { availability, retry: retryAvailability } = useAppointmentAvailability(
+    isLoggedIn && selectedProvider && selectedService && selectedDate && baseForm.preferredTime
+      ? {
+          proveedor_id: selectedProvider.id,
+          servicio_id: selectedService.id,
+          fecha_solicitada: selectedDate,
+          hora_solicitada: baseForm.preferredTime,
+        }
+      : null
+  );
+
   const selectedWeekday = React.useMemo(() => {
     if (selectedDate === '') {
       return null;
@@ -366,10 +361,12 @@ export default function RequestAppointment(): React.JSX.Element {
   };
 
   const canConfirmAppointment =
+    isLoggedIn &&
     selectedServiceId !== '' &&
     selectedDate !== '' &&
     !isSelectedDateOnDayOff &&
     baseForm.preferredTime.trim() !== '' &&
+    availability === 'available' &&
     resolvedRequesterName !== '' &&
     resolvedRequesterPhone !== '';
 
@@ -390,43 +387,27 @@ export default function RequestAppointment(): React.JSX.Element {
       notas: baseForm.notes,
     };
 
+    let appointmentId: string;
     try {
-      await requestAppointment(appointmentPayload);
+      const created = await requestAppointment(appointmentPayload);
+      appointmentId = created.id;
     } catch {
       return;
     }
 
-    const existingAppointments = JSON.parse(localStorage.getItem('appointments') ?? '[]') as LocalAppointment[];
-    const appointment: LocalAppointment = {
-      id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-      providerId: selectedProvider.id,
-      providerName: selectedProvider.nombre_comercial,
-      serviceId: selectedService.id,
-      serviceName: selectedService.name,
-      date: selectedDate,
-      preferredTime: baseForm.preferredTime,
-      requesterName: resolvedRequesterName,
-      requesterPhone: resolvedRequesterPhone,
-      requesterEmail: resolvedRequesterEmail,
-      notes: baseForm.notes,
-      requestedByUserId: user?.id ?? null,
-      createdAt: new Date().toISOString(),
-      status: 'pending'
-    };
-
-    const start = new Date(`${appointment.date}T${appointment.preferredTime}:00`);
+    const start = new Date(`${selectedDate}T${baseForm.preferredTime}:00`);
     const end = new Date(start.getTime() + durationToMinutes(selectedService.duration) * 60 * 1000);
     const event: CalendarEvent = {
       id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-      appointmentId: appointment.id,
+      appointmentId,
       title: `Cita: ${selectedService.name}`,
       description: [
         `Proveedor: ${selectedProvider.nombre_comercial}`,
         `Servicio: ${selectedService.name}`,
-        `Solicitante: ${appointment.requesterName}`,
-        `Teléfono: ${appointment.requesterPhone}`,
-        appointment.requesterEmail ? `Email: ${appointment.requesterEmail}` : '',
-        appointment.notes ? `Notas: ${appointment.notes}` : ''
+        `Solicitante: ${resolvedRequesterName}`,
+        `Teléfono: ${resolvedRequesterPhone}`,
+        resolvedRequesterEmail ? `Email: ${resolvedRequesterEmail}` : '',
+        baseForm.notes ? `Notas: ${baseForm.notes}` : ''
       ]
         .filter((line) => line !== '')
         .join('\n'),
@@ -438,7 +419,6 @@ export default function RequestAppointment(): React.JSX.Element {
       createdAt: new Date().toISOString()
     };
 
-    localStorage.setItem('appointments', JSON.stringify([appointment, ...existingAppointments]));
     const existingCalendarEvents = JSON.parse(localStorage.getItem('calendarEvents') ?? '[]') as CalendarEvent[];
     localStorage.setItem('calendarEvents', JSON.stringify([event, ...existingCalendarEvents]));
     downloadIcsFile(event);
@@ -503,19 +483,45 @@ export default function RequestAppointment(): React.JSX.Element {
             ))}
           </TextField>
 
-          <TextField
-            label="Día"
-            type="date"
-            value={selectedDate}
-            onChange={(event) => handleDateChange(event.target.value)}
-            slotProps={{
-              inputLabel: { shrink: true },
-              htmlInput: { min: new Date().toISOString().split('T')[0] },
-            }}
-            error={Boolean(dateError)}
-            helperText={dateError ?? 'Solo se permiten días disponibles en el horario del proveedor.'}
-            fullWidth
-          />
+          <Box>
+            <Stack direction="row" spacing={2} sx={{ '& > *': { minWidth: 0 } }}>
+              <TextField
+                label="Día"
+                type="date"
+                value={selectedDate}
+                onChange={(event) => handleDateChange(event.target.value)}
+                slotProps={{
+                  inputLabel: { shrink: true },
+                  htmlInput: { min: new Date().toISOString().split('T')[0] },
+                }}
+                error={Boolean(dateError)}
+                helperText={dateError ?? 'Solo se permiten días disponibles en el horario del proveedor.'}
+                fullWidth
+              />
+              <TextField
+                select
+                label="Hora"
+                value={baseForm.preferredTime}
+                onChange={handleBaseChange('preferredTime')}
+                disabled={availableTimeSlots.length === 0}
+                fullWidth
+              >
+                {availableTimeSlots.map((slot) => (
+                  <MenuItem key={slot} value={slot}>
+                    {slot}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Stack>
+            {availability === 'checking' && <Alert severity="info" sx={{ mt: 2 }}>Comprobando disponibilidad...</Alert>}
+            {availability === 'occupied' && <Alert severity="warning" sx={{ mt: 2 }}>El horario se cruza con otra cita. Elige otra hora.</Alert>}
+            {availability === 'error' && (
+              <Alert severity="error" sx={{ mt: 2 }} action={<Button color="inherit" onClick={retryAvailability}>Reintentar</Button>}>
+                No se pudo comprobar la disponibilidad.
+              </Alert>
+            )}
+            {availability === 'available' && <Alert severity="success" sx={{ mt: 2 }}>Horario disponible.</Alert>}
+          </Box>
 
           {availableWeekdayLabels.length > 0 && (
             <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
@@ -568,30 +574,14 @@ export default function RequestAppointment(): React.JSX.Element {
                   </Alert>
                 )}
 
-                <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-                  {!isLoggedIn && (
-                    <TextField
-                      label="Email (opcional)"
-                      value={baseForm.email}
-                      onChange={handleBaseChange('email')}
-                      fullWidth
-                    />
-                  )}
+                {!isLoggedIn && (
                   <TextField
-                    select
-                    label="Hora disponible"
-                    value={baseForm.preferredTime}
-                    onChange={handleBaseChange('preferredTime')}
-                    disabled={availableTimeSlots.length === 0}
+                    label="Email (opcional)"
+                    value={baseForm.email}
+                    onChange={handleBaseChange('email')}
                     fullWidth
-                  >
-                    {availableTimeSlots.map((slot) => (
-                      <MenuItem key={slot} value={slot}>
-                        {slot}
-                      </MenuItem>
-                    ))}
-                  </TextField>
-                </Stack>
+                  />
+                )}
 
                 <TextField
                   label="Indicaciones adicionales"
@@ -608,6 +598,12 @@ export default function RequestAppointment(): React.JSX.Element {
           {!selectedDate && (
             <Alert severity="info">
               Selecciona un día para mostrar el formulario personalizable.
+            </Alert>
+          )}
+
+          {!isLoggedIn && (
+            <Alert severity="info">
+              <Link to="/login">Inicia sesión</Link> para solicitar una cita.
             </Alert>
           )}
 
